@@ -1,0 +1,26 @@
+{
+  "name": "clock-app",
+  "version": "1.0.0",
+  "description": "Desktop clock app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.user.clockapp",
+    "productName": "Clock",
+    "win": {
+      "target": "portable",
+      "icon": "icon.ico",
+      "signAndEditExecutable": false
+    }
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clock</title>
+<style>
+  :root {
+    color-scheme: light dark;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: linear-gradient(160deg, #0f172a, #1e293b);
+    color: #e2e8f0;
+    transition: background 0.6s, color 0.6s;
+  }
+  body.day {
+    background: linear-gradient(160deg, #dbeafe, #f0f9ff);
+    color: #1e293b;
+  }
+  .clock {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .time {
+    font-size: clamp(56px, 14vw, 140px);
+    font-weight: 200;
+    letter-spacing: 2px;
+  }
+  .ampm {
+    font-size: clamp(18px, 3vw, 30px);
+    font-weight: 500;
+    opacity: 0.7;
+  }
+  .colon {
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0.25; } }
+  .date {
+    font-size: clamp(16px, 3vw, 24px);
+    opacity: 0.75;
+  }
+  canvas { width: min(70vw, 300px); height: min(70vw, 300px); }
+  .toggle {
+    background: rgba(255,255,255,0.12);
+    color: inherit;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 999px;
+    padding: 8px 20px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .toggle:hover { background: rgba(255,255,255,0.22); }
+</style>
+</head>
+<body>
+  <canvas id="dial" width="600" height="600"></canvas>
+  <div class="clock">
+    <span class="time" id="time">--<span class="colon">:</span>--</span>
+    <span class="ampm" id="ampm"></span>
+  </div>
+  <div class="date" id="date"></div>
+  <button class="toggle" id="fmtBtn">24-hour time</button>
+
+<script>
+  let use24 = false;
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+
+  function drawDial(h, m, s) {
+    const c = document.getElementById("dial");
+    const ctx = c.getContext("2d");
+    const cx = 300, cy = 300, R = 280;
+    const day = document.body.classList.contains("day");
+    const ink = day ? "#1e293b" : "#e2e8f0";
+    const accent = day ? "#2563eb" : "#38bdf8";
+
+    ctx.clearRect(0, 0, 600, 600);
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // face
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.fillStyle = day ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.06)";
+    ctx.fill();
+    ctx.strokeStyle = ink + "44";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // ticks
+    for (let i = 0; i < 60; i++) {
+      const a = i * Math.PI / 30;
+      const big = i % 5 === 0;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(0, -R + 12);
+      ctx.lineTo(0, -R + (big ? 30 : 18));
+      ctx.lineWidth = big ? 6 : 2;
+      ctx.strokeStyle = big ? ink : ink + "88";
+      ctx.stroke();
+      if (big) {
+        ctx.translate(0, -R + 52);
+        ctx.rotate(-a);
+        ctx.fillStyle = ink;
+        ctx.font = "600 34px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(i / 5 === 0 ? 12 : i / 5), 0, 0);
+      }
+      ctx.restore();
+    }
+
+    // second hand
+    const sA = s * Math.PI / 30;
+    ctx.save();
+    ctx.rotate(sA);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 40);
+    ctx.lineTo(0, -R + 45);
+    ctx.stroke();
+    ctx.restore();
+
+    // minute hand
+    const mA = (m + s / 60) * Math.PI / 30;
+    ctx.save();
+    ctx.rotate(mA);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 10;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 30);
+    ctx.lineTo(0, -R + 80);
+    ctx.stroke();
+    ctx.restore();
+
+    // hour hand
+    const hA = ((h % 12) + m / 60) * Math.PI / 6;
+    ctx.save();
+    ctx.rotate(hA);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 16;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 30);
+    ctx.lineTo(0, -R + 130);
+    ctx.stroke();
+    ctx.restore();
+
+    // center
+    ctx.beginPath();
+    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+    ctx.fillStyle = accent;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function tick() {
+    const now = new Date();
+    let h = now.getHours();
+    const m = now.getMinutes(), s = now.getSeconds();
+    const ampm = h >= 12 ? "PM" : "AM";
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    document.getElementById("time").innerHTML =
+      (use24 ? pad(h) : h12) + '<span class="colon">:</span>' + pad(m) +
+      '<span class="colon">:</span>' + pad(s);
+    document.getElementById("ampm").textContent = use24 ? "" : ampm;
+    document.getElementById("date").textContent = now.toLocaleDateString(undefined, {
+      weekday: "long", year: "numeric", month: "long", day: "numeric"
+    });
+    document.body.classList.toggle("day", h >= 7 && h < 19);
+    drawDial(h, m, s);
+    requestAnimationFrame(tick);
+  }
+
+  document.getElementById("fmtBtn").addEventListener("click", () => {
+    use24 = !use24;
+    document.getElementById("fmtBtn").textContent = use24 ? "12-hour time" : "24-hour time";
+  });
+
+  tick();
+</script>
+</body>
+</html>
